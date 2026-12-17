@@ -70,7 +70,7 @@ const char *blurHashForPixels(int xComponents, int yComponents, int width, int h
 			actualMaximumValue = fmaxf(fabsf(ac[i]), actualMaximumValue);
 		}
 
-		int quantisedMaximumValue = fmaxf(0, fminf(82, floorf(actualMaximumValue * 166 - 0.5)));
+		int quantisedMaximumValue = (int)fmaxf(0, fminf(82, floorf((float)(actualMaximumValue * 166 - 0.5))));
 		maximumValue = ((float)quantisedMaximumValue + 1) / 166;
 		ptr = encode_int(quantisedMaximumValue, 1, ptr);
 	} else {
@@ -91,18 +91,18 @@ const char *blurHashForPixels(int xComponents, int yComponents, int width, int h
 
 static float *multiplyBasisFunction(int xComponent, int yComponent, int width, int height, uint8_t *rgba, size_t bytesPerRow) {
 	float r = 0, g = 0, b = 0;
-	float normalisation = (xComponent == 0 && yComponent == 0) ? 1 : 2;
+	float normalisation = (xComponent == 0 && yComponent == 0) ? 1.0f : 2.0f;
 
 	for(int y = 0; y < height; y++) {
 		for(int x = 0; x < width; x++) {
-			float basis = cosf(M_PI * xComponent * x / width) * cosf(M_PI * yComponent * y / height);
+			float basis = cosf((float)(M_PI * xComponent * x / width)) * cosf((float)(M_PI * yComponent * y / height));
 			r += basis * sRGBToLinear(rgba[4 * x + C_R + y * bytesPerRow]);
 			g += basis * sRGBToLinear(rgba[4 * x + C_G + y * bytesPerRow]);
 			b += basis * sRGBToLinear(rgba[4 * x + C_B + y * bytesPerRow]);
 		}
 	}
 
-	float scale = normalisation / (width * height);
+	float scale = normalisation / (float)(width * height);
 
 	static float result[3];
 	result[0] = r * scale;
@@ -122,9 +122,9 @@ static int encodeDC(float r, float g, float b) {
 }
 
 static int encodeAC(float r, float g, float b, float maximumValue) {
-	int quantR = fmaxf(0, fminf(18, floorf(signPow(r / maximumValue, 0.5) * 9 + 9.5)));
-	int quantG = fmaxf(0, fminf(18, floorf(signPow(g / maximumValue, 0.5) * 9 + 9.5)));
-	int quantB = fmaxf(0, fminf(18, floorf(signPow(b / maximumValue, 0.5) * 9 + 9.5)));
+	int quantR = (int)fmaxf(0, fminf(18, floorf((float)(signPow(r / maximumValue, 0.5f) * 9 + 9.5))));
+	int quantG = (int)fmaxf(0, fminf(18, floorf((float)(signPow(g / maximumValue, 0.5f) * 9 + 9.5))));
+	int quantB = (int)fmaxf(0, fminf(18, floorf((float)(signPow(b / maximumValue, 0.5f) * 9 + 9.5))));
 
 	return quantR * 19 * 19 + quantG * 19 + quantB;
 }

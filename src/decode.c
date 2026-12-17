@@ -33,7 +33,7 @@ static char chars[83] = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrs
 
 static inline uint8_t clampToUByte(int * src) {
 	if( *src >= 0 && *src <= 255 )
-		return *src;
+		return (uint8_t)*src;
 	return (*src < 0) ? 0 : 255;
 }
 
@@ -59,12 +59,12 @@ int decodeToInt(const char * string, int start, int end) {
 
 bool isValidBlurhash(const char * blurhash) {
 
-	const int hashLength = strlen(blurhash);
+	const int hashLength = (int)strlen(blurhash);
 
 	if ( !blurhash || strlen(blurhash) < 6) return false;
 
 	int sizeFlag = decodeToInt(blurhash, 0, 1);	//Get size from first character
-	int numY = (int)floorf(sizeFlag / 9) + 1;
+	int numY = (sizeFlag / 9) + 1;
 	int numX = (sizeFlag % 9) + 1;
 
 	if (hashLength != 4 + 2 * numX * numY) return false;
@@ -78,9 +78,9 @@ void decodeDC(int value, float * r, float * g, float * b) {
 }
 
 void decodeAC(int value, float maximumValue, float * r, float * g, float * b) {
-	int quantR = (int)floorf(value / (19 * 19));
-	int quantG = (int)floorf(value / 19) % 19;
-	int quantB = (int)value % 19;
+	int quantR = value / (19 * 19);
+	int quantG = (value / 19) % 19;
+	int quantB = value % 19;
 
 	*r = signPow(((float)quantR - 9) / 9, 2.0) * maximumValue;
 	*g = signPow(((float)quantG - 9) / 9, 2.0) * maximumValue;
@@ -92,7 +92,7 @@ int decodeToArray(const char * blurhash, int width, int height, int punch, int n
 	if (punch < 1) punch = 1;
 
 	int sizeFlag = decodeToInt(blurhash, 0, 1);
-	int numY = (int)floorf(sizeFlag / 9) + 1;
+	int numY = (sizeFlag / 9) + 1;
 	int numX = (sizeFlag % 9) + 1;
 	int iter = 0;
 
@@ -117,7 +117,7 @@ int decodeToArray(const char * blurhash, int width, int height, int punch, int n
 		} else {
 			int value = decodeToInt(blurhash, 4 + iter * 2, 6 + iter * 2);
 			if (value == -1) return -1;
-			decodeAC(value, maxValue * punch, &r, &g, &b);
+			decodeAC(value, maxValue * (float)punch, &r, &g, &b);
 			colors[iter][0] = r;
 			colors[iter][1] = g;
 			colors[iter][2] = b;
@@ -135,7 +135,7 @@ int decodeToArray(const char * blurhash, int width, int height, int punch, int n
 
 			for(j = 0; j < numY; j ++) {
 				for(i = 0; i < numX; i ++) {
-					float basics = cos((M_PI * x * i) / width) * cos((M_PI * y * j) / height);
+					float basics = (float)(cos((M_PI * x * i) / width) * cos((M_PI * y * j) / height));
 					int idx = i + j * numX;
 					r += colors[idx][0] * basics;
 					g += colors[idx][1] * basics;

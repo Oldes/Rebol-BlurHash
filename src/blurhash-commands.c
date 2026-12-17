@@ -88,8 +88,8 @@ COMMAND cmd_blurhash_decode(RXIFRM *frm, void *ctx) {
 
 	RXA_TYPE(frm, 1)         = RXT_IMAGE;
 	RXA_IMAGE(frm, 1)        = img;
-	RXA_IMAGE_WIDTH(frm, 1)  = width;
-	RXA_IMAGE_HEIGHT(frm, 1) = height;
+	RXA_IMAGE_WIDTH(frm, 1)  = (u16)width;
+	RXA_IMAGE_HEIGHT(frm, 1) = (u16)height;
 	RXA_IMAGE_INDEX(frm, 1)  = 0;
 	return RXR_VALUE;
 }
