@@ -56,3 +56,17 @@ Blured image using direct size:
 Blured image using small size 32x32 and then resized:
 
 ![blured2](https://raw.githubusercontent.com/Siskin-Framework/Rebol-BlurHash/main/test/koule-blur-2.png)
+
+## Extension commands:
+
+
+#### `encode` `:img`
+Encode an image using BlurHash algorithm
+* `img` `[image!]` Source image
+
+#### `decode` `:text` `:image`
+Decode BlurHash string to an image (none if the hash is not valid)
+* `text` `[any-string! binary!]` Textual image representation
+* `image` `[image! pair!]` Output image or size of the new image
+* `/contrast`
+* `punch` `[integer!]` The factor to improve the contrast, default = 1

@@ -1,10 +1,27 @@
-name: 'Rebol-BlurHash CI'
+#########################################################
+# This file is generated using make-workflow.r3 script! #
+#########################################################
+
+name: Rebol-BlurHash CI
 on:
-  # Triggers the workflow on push or pull request events but only for the main branch
   push:
-    branches: [ main ]
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - LICENSE*
+      - .gitignore
+      - .gitattributes
+      - .editorconfig
   pull_request:
-    branches: [ main ]
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - LICENSE*
+      - .gitignore
+      - .gitattributes
+      - .editorconfig
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -14,152 +31,122 @@ jobs:
     runs-on: windows-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Install Siskin Builder
-      uses: oldes/install-siskin@v0.17.0
+      uses: oldes/install-siskin@latest
 
-    - name: Build 32bit Rebol/BlurHash extension
-      run: ./siskin Rebol-BlurHash.nest blurhash-windows-x86
-
-    - name: Prepare 32bit Rebol/BlurHash extension
-      run:  MOVE ./build/blurhash-windows-x86.dll ./blurhash-windows-x86.rebx
-
-    - name: Build 64bit Rebol/BlurHash extension
-      run: ./siskin Rebol-BlurHash.nest blurhash-windows-x64
-
-    - name: Prepare 64bit Rebol/BlurHash extension
-      run:  MOVE ./build/blurhash-windows-x64.dll ./blurhash-windows-x64.rebx
-
-    - name: Install Rebol for extension test
-      uses: oldes/install-rebol@v3.18.0
+    - name: Install Siskin Builder (x86)
+      uses: oldes/install-siskin@latest
       with:
-        product: Bulk
+        arch: x86
+        name: siskin-x86
 
-    - name: Minimal Rebol/BlurHash extension test
-      run:  ./rebol3 ci-test.r3
+    - name: Set Siskin locations
+      shell: bash
+      run: |
+        tee -a "$GITHUB_ENV" <<EOF
+        SISKIN_TEMP=$RUNNER_TEMP/siskin
+        SISKIN_INSTALL=$GITHUB_WORKSPACE/deps
+        REBOL_MODULES_DIR=$GITHUB_WORKSPACE/build
+        EOF
 
-    - uses: actions/upload-artifact@v4
+    - name: "[BUILD] Rebol/BlurHash extension x64"
+      run: ./siskin Rebol-BlurHash.nest -o build/blurhash-windows-x64.rebx --msvc blurhash-x64.rebx
+
+    - name: "[BUILD] Rebol/BlurHash extension x86"
+      run: ./siskin Rebol-BlurHash.nest -o build/blurhash-windows-x86.rebx --msvc blurhash-x86.rebx
+
+    - name: "[BUILD] Rebol/BlurHash extension arm64"
+      run: ./siskin Rebol-BlurHash.nest -o build/blurhash-windows-arm64.rebx --msvc blurhash-arm64.rebx
+
+    - name: "[TEST] ci-test.r3 (x64)"
+      run: ./siskin --script ci-test.r3
+
+    - name: "[TEST] ci-test.r3 (x86)"
+      run: ./siskin-x86 --script ci-test.r3
+
+    - uses: actions/upload-artifact@v6
       with:
-        name: Rebol-BlurHash-CI-windows-${{github.run_id}}
-        path: ./*.rebx
+        name: Rebol-BlurHash CI-${{github.run_id}}-windows
+        path: build/*.rebx*
 
   linux:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Install Siskin Builder
-      uses: oldes/install-siskin@v0.17.0
+      uses: oldes/install-siskin@latest
 
-    - name: Build 64bit Rebol/BlurHash extension
-      run: ./siskin Rebol-BlurHash.nest --clean blurhash-linux-x64
+    - name: Set Siskin locations
+      shell: bash
+      run: |
+        tee -a "$GITHUB_ENV" <<EOF
+        SISKIN_TEMP=$RUNNER_TEMP/siskin
+        SISKIN_INSTALL=$GITHUB_WORKSPACE/deps
+        REBOL_MODULES_DIR=$GITHUB_WORKSPACE/build
+        EOF
 
-    - name: Prepare 64bit Rebol BlurHash extension
-      run:  mv ./build/blurhash-linux-x64.so ./blurhash-linux-x64.rebx
+    - name: "[INSTALL] 32bit gcc"
+      run: sudo apt-get update && sudo apt-get install -y gcc-multilib g++-multilib
 
-    - name: Install Rebol for extension test
-      uses: oldes/install-rebol@v3.18.0
+    - name: "[BUILD] Rebol/BlurHash extension x64"
+      run: ./siskin Rebol-BlurHash.nest -o build/blurhash-linux-x64.rebx --gzip blurhash-x64.rebx
+
+    - name: "[BUILD] Rebol/BlurHash extension x86"
+      run: ./siskin Rebol-BlurHash.nest -o build/blurhash-linux-x86.rebx --gzip blurhash-x86.rebx
+
+    - name: "[TEST] ci-test.r3 (x64)"
+      run: ./siskin --script ci-test.r3
+
+    - uses: actions/upload-artifact@v6
       with:
-        product: Bulk
-
-    - name: Minimal Rebol/BlurHash extension test
-      run:  ./rebol3 ci-test.r3
-
-    - name: Compress 64bit Rebol/BlurHash extension
-      run:  gzip -9 ./blurhash-linux-x64.rebx
-
-    - uses: actions/upload-artifact@v4
-      with:
-        name: Rebol-BlurHash-CI-linux-${{github.run_id}}
-        path: ./*.gz
+        name: Rebol-BlurHash CI-${{github.run_id}}-linux
+        path: build/*.rebx*
 
   macos:
+    if: github.event_name == 'workflow_dispatch' || github.run_attempt > 1
     runs-on: macos-latest
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Install Siskin Builder
-      uses: oldes/install-siskin@v0.17.0
-
-    - name: Build 64bit Rebol/BlurHash extension
-      run: ./siskin Rebol-BlurHash.nest blurhash-macos-x64
-
-    - name: Prepare 64bit Rebol BlurHash extension
-      run:  mv ./build/blurhash-macos-x64.dylib ./blurhash-macos-x64.rebx
-
-    - name: Install Rebol for extension test
-      uses: oldes/install-rebol@v3.18.0
+      uses: oldes/install-siskin@latest
       with:
-        product: Bulk
+        arch: aarch64
 
-    - name: Minimal Rebol/BlurHash extension test
-      run:  ./rebol3 ci-test.r3
-
-    - name: Compress 64bit Rebol/BlurHash extension
-      run:  gzip -9 ./blurhash-macos-x64.rebx
-
-    - uses: actions/upload-artifact@v4
+    - name: Install Siskin Builder (x64)
+      uses: oldes/install-siskin@latest
       with:
-        name: Rebol-BlurHash-CI-macos-${{github.run_id}}
-        path: ./*.gz
+        arch: x86_64
+        name: siskin-x64
 
-#  Haiku-x86:
-#    runs-on: ubuntu-latest
-#    steps:
-#      - name: Checkout repository
-#        uses: actions/checkout@v3
-#
-#      - name: Login to Docker Hub
-#        uses: docker/login-action@v2
-#        with:
-#          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-#          password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
-#
-#      - name: Download Haiku Rebol-dev container
-#        run: docker pull docker.io/oldes/rebol-dev:haiku-x86
-#
-#      - name: Build all Rebol/BlurHash for Haiku OS x86
-#        run: docker run --rm -v $PWD:/siskin oldes/rebol-dev:haiku-x86 bash -c 'cd /siskin; rebol siskin.r3 Rebol-BlurHash.nest blurhash-haiku-x86'
-#
-#      - name: Compress result before uploading
-#        run: |
-#          sudo mv ./build/blurhash-haiku-x86.so ./blurhash-haiku-x86.rebx
-#          sudo gzip -9 ./blurhash-haiku-x86.rebx
-#
-#      - uses: actions/upload-artifact@v3
-#        with:
-#          name: Rebol-BlurHash-CI-${{github.run_id}}
-#          path: ./blurhash-*.gz
-#
-#  Haiku-x64:
-#    runs-on: ubuntu-latest
-#    steps:
-#      - name: Checkout repository
-#        uses: actions/checkout@v3
-#
-#      - name: Login to Docker Hub
-#        uses: docker/login-action@v2
-#        with:
-#          username: ${{ secrets.DOCKER_HUB_USERNAME }}
-#          password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
-#
-#      - name: Download Haiku Rebol-dev container
-#        run: docker pull docker.io/oldes/rebol-dev:haiku-x64
-#
-#      - name: Build all Rebol/BlurHash for Haiku OS x64
-#        run: docker run --rm -v $PWD:/siskin oldes/rebol-dev:haiku-x64 bash -c 'cd /siskin; rebol siskin.r3 Rebol-BlurHash.nest blurhash-haiku-x64'
-#
-#      - name: Compress result before uploading
-#        run: |
-#          sudo mv ./build/blurhash-haiku-x64.so ./blurhash-haiku-x64.rebx
-#          sudo gzip -9 ./blurhash-haiku-x64.rebx
-#
-#      - uses: actions/upload-artifact@v3
-#        with:
-#          name: Rebol-BlurHash-CI-${{github.run_id}}
-#          path: ./blurhash-*.gz
-#
-#
+    - name: Set Siskin locations
+      shell: bash
+      run: |
+        tee -a "$GITHUB_ENV" <<EOF
+        SISKIN_TEMP=$RUNNER_TEMP/siskin
+        SISKIN_INSTALL=$GITHUB_WORKSPACE/deps
+        REBOL_MODULES_DIR=$GITHUB_WORKSPACE/build
+        EOF
+
+    - name: "[BUILD] Rebol/BlurHash extension x64"
+      run: ./siskin Rebol-BlurHash.nest -o build/blurhash-macos-x64.rebx --gzip blurhash-x64.rebx
+
+    - name: "[BUILD] Rebol/BlurHash extension arm64"
+      run: ./siskin Rebol-BlurHash.nest -o build/blurhash-macos-arm64.rebx --gzip blurhash-arm64.rebx
+
+    - name: "[TEST] ci-test.r3 (x64)"
+      run: ./siskin-x64 --script ci-test.r3
+
+    - name: "[TEST] ci-test.r3 (arm64)"
+      run: ./siskin --script ci-test.r3
+
+    - uses: actions/upload-artifact@v6
+      with:
+        name: Rebol-BlurHash CI-${{github.run_id}}-macos
+        path: build/*.rebx*
+

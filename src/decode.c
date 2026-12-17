@@ -19,6 +19,10 @@
 //LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 //OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 //SOFTWARE.
+//
+//------------------------------------------------------------------------------
+// Note: this code was modified not to use variable length arrays, which MSVC
+//       does not support.
 
 #include "decode.h"
 #include "common.h"
@@ -97,7 +101,7 @@ int decodeToArray(const char * blurhash, int width, int height, int punch, int n
 	float maxValue = ((float)(quantizedMaxValue + 1)) / 166;
 
 	int colors_size = numX * numY;
-	float colors[colors_size][3];
+	float colors[9 * 9][3]; // the size flag (0 - 82) never gives more components
 
 	for(iter = 0; iter < colors_size; iter ++) {
 		if (iter == 0) {

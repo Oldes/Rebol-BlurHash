@@ -1,53 +1,77 @@
 ;-    .-.                                                                       
-;-   /'v'\   SISKIN-Builder 3.9.0 project file                                  
+;-   /'v'\   SISKIN-Builder project file                                        
 ;-  (/uOu\)  https://github.com/Siskin-framework/Builder/                       
 ;-===="="=======================================================================
+;-      For: https://github.com/Siskin-framework/Rebol-BlurHash                 
+;-------------------------------------------------------------------------------
 
 compiler: clang
-version:  1.0.0
-optimize: 3
-strip:    off
+version:  1.1.0
+strip:    on
+
+include: %src/
+
+flags:   [-O3 shared]
 
 ;define: USE_TRACES
 define: ENDIAN_LITTLE
 
-cflag:  fpermissive
-flag:  -Wno-pointer-sign
-flag:   shared
+;- extension sources are built out of the Rebol tree -------------
+;; Selects the amalgamated `rebol-extension.h` in the generated header.
+define: REB_EXT
+
+;- generate the extension header, command table and README --------
+;; Produces %src/gen-blurhash.h and %src/gen-blurhash.c from the declarative
+;; specification, and refreshes the reference section of %README.md from the
+;; same file.
+do %make-extension.r3 [%src/blurhash.reb --readme]
+
+files: [
+	%src/encode.c
+	%src/decode.c
+	%src/blurhash-ext.c
+	%src/blurhash-commands.c
+	%src/gen-blurhash.c
+]
 
 ;- options common for all Rebol extensions ----------------------
 #if Windows? [
+	define: TO_WINDOWS
 	define: _CRT_SECURE_NO_WARNINGS
 	define: _USE_MATH_DEFINES
-	define: TO_WINDOWS
 	upx: on
 ]
 #if Linux? [
 	compiler: gcc
+	library:  %m
+]
+#if Posix? [
+	cflags: fPIC
+	;; Export only RX_Init/RX_Quit/RX_Call/RX_Abi, so names like `decode`
+	;; cannot clash with the host or with another loaded extension.
+	flag: "-fvisibility=hidden"
 ]
 
 target-x86: [
+	;- On linux needs:  sudo apt install gcc-multilib
 	arch: x86
 ]
 target-x64: [
 	arch: x64
-	defines: [
-		_FILE_OFFSET_BITS=64
-		__LP64__       ; has long (integer) 64 bits
-	]
-	#if macOS?   [ flag: "-arch x86_64" ]
+	define: _FILE_OFFSET_BITS=64
+	#either Windows? [
+		define: __LLP64__
+	][	define: __LP64__ ] ; has long (integer) 64 bits
+	#if macOS? [ flag: "-arch x86_64" ]
 ]
 target-arm64: [
 	arch: arm64
-	#if Linux? [
-		flag: "-arch arm64"
-	]
-	#if macOS? [
-		flag: "-target arm64-apple-darwin"
-	]
 	define: _FILE_OFFSET_BITS=64
-	define: __LP64__   ; has long (integer) 64 bits
 	define: __arm64__
+	#either Windows? [
+		define: __LLP64__
+	][	define: __LP64__ ] ; has long (integer) 64 bits
+	#if macOS? [ flag: "-target arm64-apple-darwin" ]
 ]
 target-armv7: [
 	arch: armv7
@@ -55,19 +79,9 @@ target-armv7: [
 ]
 ;----------------------------------------------------------------
 
-files: [
-	%src/encode.c
-	%src/decode.c
-	%src/blurhash-commands.c
-	%src/blurhash-commands-table.c
-	%src/blurhash-rebol-extension.c
-]
-
-#if Posix? [
-	cflags: fPIC
-]
-
 #if Linux? [
+	;-- Haiku cross-compilation from a Docker image..     
+	;@@ https://hub.docker.com/r/haiku/cross-compiler/tags
 	cross-haiku-x86: [
 		compiler: %/tools/cross-tools-x86/bin/i586-pc-haiku-gcc
 		library:  %/system/lib/
@@ -82,71 +96,33 @@ files: [
 	]
 ]
 
-
-;- generate main extension header --------------------------------
-do %src/blurhash-rebol-extension.r3 
-
-
-eggs: only [
-	#if Windows? [
-		"Rebol BlurHash extension: windows_x86" [
-			name: %blurhash-windows-x86
-			:target-x86
-		]
-		"Rebol BlurHash extension: windows_x64" [
-			name: %blurhash-windows-x64
-			:target-x64
-		]
+eggs: [
+	"Rebol/BlurHash extension x86" [
+		name: %blurhash-x86.rebx
+		:target-x86
+	]
+	"Rebol/BlurHash extension x64" [
+		name: %blurhash-x64.rebx
+		:target-x64
+	]
+	"Rebol/BlurHash extension arm64" [
+		name: %blurhash-arm64.rebx
+		:target-arm64
 	]
 	#if Linux? [
-		"Rebol BlurHash extension: linux_x86" [
-			name: %blurhash-linux-x86
-			:target-x86
-		]
-		"Rebol BlurHash extension: linux_x64" [
-			name: %blurhash-linux-x64
-			:target-x64
-		]
-		"Rebol BlurHash extension: linux_armv7" [
-			name: %blurhash-linux-armv7
+		"Rebol/BlurHash extension armv7" [
+			name: %blurhash-armv7.rebx
 			:target-armv7
 		]
-		"Rebol BlurHash extension: linux_arm64" [
-			name: %blurhash-linux-arm64
-			:target-arm64
-		]
-		;-- Haiku cross-compilation from a Docker image..     
-		;@@ https://hub.docker.com/r/haiku/cross-compiler/tags
 		;@@ docker.io/oldes/rebol-dev:haiku-x86
 		"Cross-compile Rebol/BlurHash for Haiku x86" [
-			name: %blurhash-haiku-x86
+			name: %blurhash-haiku-x86.rebx
 			:cross-haiku-x86
 		]
 		;@@ docker.io/oldes/rebol-dev:haiku-x64
 		"Cross-compile Rebol/BlurHash for Haiku x64" [
-			name: %blurhash-haiku-x64
+			name: %blurhash-haiku-x64.rebx
 			:cross-haiku-x64
-		]
-	]
-	#if macOS? [
-		"Rebol BlurHash extension: macos_x64" [
-			name: %blurhash-macos-x64
-			:target-x64
-		]
-		"Rebol BlurHash extension: macos_arm64" [
-			name: %blurhash-macos-arm64
-			:target-arm64
-		]
-	]
-
-	#if Haiku? [
-		"Rebol BlurHash extension: haiku_x86" [
-			name: %blurhash-haiku-x86
-			:target-x86
-		]
-		"Rebol BlurHash extension: haiku_x64" [
-			name: %blurhash-haiku-x64
-			:target-x64
 		]
 	]
 ]
