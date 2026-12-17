@@ -21,9 +21,11 @@
 //SOFTWARE.
 //
 //------------------------------------------------------------------------------
-// Note: this code was modified to accept RGBA input instead of RGB only!
+// Note: this code was modified to accept pixels of a Rebol image (4 bytes in
+//       the order given by C_R, C_G, C_B and C_A) instead of RGB only!
 //       And not to use variable length arrays, which MSVC does not support.
 
+#include "gen-blurhash.h" // C_R, C_G, C_B
 #include "encode.h"
 #include "common.h"
 
@@ -94,9 +96,9 @@ static float *multiplyBasisFunction(int xComponent, int yComponent, int width, i
 	for(int y = 0; y < height; y++) {
 		for(int x = 0; x < width; x++) {
 			float basis = cosf(M_PI * xComponent * x / width) * cosf(M_PI * yComponent * y / height);
-			r += basis * sRGBToLinear(rgba[4 * x + 0 + y * bytesPerRow]);
-			g += basis * sRGBToLinear(rgba[4 * x + 1 + y * bytesPerRow]);
-			b += basis * sRGBToLinear(rgba[4 * x + 2 + y * bytesPerRow]);
+			r += basis * sRGBToLinear(rgba[4 * x + C_R + y * bytesPerRow]);
+			g += basis * sRGBToLinear(rgba[4 * x + C_G + y * bytesPerRow]);
+			b += basis * sRGBToLinear(rgba[4 * x + C_B + y * bytesPerRow]);
 		}
 	}
 

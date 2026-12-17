@@ -22,8 +22,10 @@
 //
 //------------------------------------------------------------------------------
 // Note: this code was modified not to use variable length arrays, which MSVC
-//       does not support.
+//       does not support, and to write pixels in the order of a Rebol image
+//       (C_R, C_G, C_B and C_A).
 
+#include "gen-blurhash.h" // C_R, C_G, C_B, C_A
 #include "decode.h"
 #include "common.h"
 
@@ -145,12 +147,12 @@ int decodeToArray(const char * blurhash, int width, int height, int punch, int n
 			intG = linearTosRGB(g);
 			intB = linearTosRGB(b);
 
-			pixelArray[nChannels * x + 0 + y * bytesPerRow] = clampToUByte(&intR);
-			pixelArray[nChannels * x + 1 + y * bytesPerRow] = clampToUByte(&intG);
-			pixelArray[nChannels * x + 2 + y * bytesPerRow] = clampToUByte(&intB);
+			pixelArray[nChannels * x + C_R + y * bytesPerRow] = clampToUByte(&intR);
+			pixelArray[nChannels * x + C_G + y * bytesPerRow] = clampToUByte(&intG);
+			pixelArray[nChannels * x + C_B + y * bytesPerRow] = clampToUByte(&intB);
 
 			if (nChannels == 4)
-				pixelArray[nChannels * x + 3 + y * bytesPerRow] = 255;   // If nChannels=4, treat each pixel as RGBA instead of RGB
+				pixelArray[nChannels * x + C_A + y * bytesPerRow] = 255;   // opaque alpha
 
 		}
 	}

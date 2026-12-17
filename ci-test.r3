@@ -3,7 +3,9 @@ Rebol [
 	Needs:   3.22.5
 	Purpose: {
 		Exercises both commands and every way they can refuse a call. The
-		expected hashes and pixels were produced by the original C code.
+		expected hashes and pixels were produced by another implementation
+		(Python's `blurhash`), because swapped color channels survive a round
+		trip unnoticed.
 
 		Usage:
 			r3 ci-test.r3            ;; full run
@@ -141,7 +143,11 @@ repeat y 24 [
 	]
 ]
 orig: copy img
-hash: "KtEzDxoUfUl}f5fRgJfjfQ"
+hash: "KtGu?j2swxl}WWjtgJfjfQ"
+
+;; 8x8 images of a single color.
+hash-red:  "KfTI:j|cfQ|csUfQfQfQfQ"
+hash-blue: "Kf0036fZfQfZfTfQfQfQfQ"
 
 ;; Compares colors with a tolerance, because the decoder uses floats.
 near?: func [a [tuple! none!] b [tuple!]][
@@ -164,6 +170,8 @@ group "Encode"
 ;;=============================================================================
 
 --test-- "an image is encoded"              [hash == blurhash/encode img]
+--test-- "a red image is encoded"           [hash-red  == blurhash/encode make image! [8x8 255.0.0]]
+--test-- "a blue image is encoded"          [hash-blue == blurhash/encode make image! [8x8 0.0.255]]
 --test-- "the source image is not modified" [orig = img]
 --test-- "the whole image is encoded, whatever its index is" [
 	hash == blurhash/encode skip img 100
@@ -193,6 +201,8 @@ group "Decode"
 		near? pick out 512 210.212.119.255
 	]
 ]
+--test-- "a red hash is decoded to red"   [near? first blurhash/decode hash-red  8x8 255.0.0.255]
+--test-- "a blue hash is decoded to blue" [near? first blurhash/decode hash-blue 8x8 0.0.255.255]
 --test-- "decoded into an existing image" [
 	target: make image! 32x16
 	all [
